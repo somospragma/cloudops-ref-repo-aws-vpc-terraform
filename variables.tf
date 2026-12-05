@@ -173,13 +173,21 @@ variable "subnet_config" {
 ############ flow log variables ###########
 ###########################################
 
+variable "create_flow_log" {
+  type        = bool
+  description = "A boolean flag to create the VPC flow log and its resources (IAM role, policy, attachment and log group). Set to false when the VPC flow log is managed outside this module. WARNING: setting it to false on a VPC whose flow log was created by this module destroys the flow log, the role and the log group (and its logs). Default: true"
+  default     = true
+  nullable    = false
+}
+
 variable "flow_log_retention_in_days" {
   type = number
   validation {
-    condition     = can(regex("^[0-9]*$", var.flow_log_retention_in_days))
+    condition     = var.flow_log_retention_in_days == null ? true : can(regex("^[0-9]*$", var.flow_log_retention_in_days))
     error_message = "Must be a number"
   }
-  description = "Specifies the number of days you want to retain log events in the specified log group. Possible values are: 1, 3, 5, 7, 14, 30, 60, 90, 120, 150, 180, 365, 400, 545, 731, 1096, 1827, 2192, 2557, 2922, 3288, 3653, and 0. If you select 0, the events in the log group are always retained and never expire"
+  default     = null
+  description = "Specifies the number of days you want to retain log events in the specified log group. Possible values are: 1, 3, 5, 7, 14, 30, 60, 90, 120, 150, 180, 365, 400, 545, 731, 1096, 1827, 2192, 2557, 2922, 3288, 3653, and 0. If you select 0, the events in the log group are always retained and never expire. Required when create_flow_log = true (default); must not be set when create_flow_log = false"
 }
 
 ###########################################

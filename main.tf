@@ -215,6 +215,7 @@ resource "aws_route" "custom_route" {
 
 resource "aws_iam_role" "vpc_flow_logs_role" {
   provider = aws.project
+  count    = var.create_flow_log ? 1 : 0
   name     = local.vpc_flow_logs_role_name
 
   assume_role_policy = jsonencode({
@@ -238,6 +239,7 @@ resource "aws_iam_role" "vpc_flow_logs_role" {
 
 resource "aws_iam_policy" "vpc_flow_logs_policy" {
   provider = aws.project
+  count    = var.create_flow_log ? 1 : 0
   name     = local.vpc_flow_logs_policy_name
 
   policy = jsonencode({
@@ -258,27 +260,37 @@ resource "aws_iam_policy" "vpc_flow_logs_policy" {
 
 resource "aws_iam_role_policy_attachment" "vpc_flow_logs_role_policy_attachment" {
   provider   = aws.project
-  role       = aws_iam_role.vpc_flow_logs_role.name
-  policy_arn = aws_iam_policy.vpc_flow_logs_policy.arn
+  count      = var.create_flow_log ? 1 : 0
+  role       = aws_iam_role.vpc_flow_logs_role[0].name
+  policy_arn = aws_iam_policy.vpc_flow_logs_policy[0].arn
 }
 
 resource "aws_cloudwatch_log_group" "vpc_flow_log_group" {
   provider          = aws.project
+  count             = var.create_flow_log ? 1 : 0
   name              = "/aws/vpc/flow-logs/${aws_vpc.vpc.id}"
   retention_in_days = var.flow_log_retention_in_days
   tags = merge(
     { Name = local.flow_logs_name },
     var.additional_tags
   )
+
+  lifecycle {
+    precondition {
+      condition     = var.flow_log_retention_in_days != null
+      error_message = "flow_log_retention_in_days es obligatorio cuando create_flow_log = true."
+    }
+  }
 }
 
 resource "aws_flow_log" "vpc_flow_log" {
   provider             = aws.project
+  count                = var.create_flow_log ? 1 : 0
   vpc_id               = aws_vpc.vpc.id
-  log_destination      = aws_cloudwatch_log_group.vpc_flow_log_group.arn
+  log_destination      = aws_cloudwatch_log_group.vpc_flow_log_group[0].arn
   log_destination_type = "cloud-watch-logs"
   traffic_type         = "ALL"
-  iam_role_arn         = aws_iam_role.vpc_flow_logs_role.arn
+  iam_role_arn         = aws_iam_role.vpc_flow_logs_role[0].arn
 
   tags = merge(
     { Name = local.vpc_flow_log_name },
@@ -297,4 +309,12 @@ resource "aws_default_security_group" "default" {
     { Name = local.default_sg_name },
     var.additional_tags
   )
+
+  # Este recurso se crea siempre; la validación entre variables vive aquí (y no en aws_vpc) para no crear ciclos
+  lifecycle {
+    precondition {
+      condition     = var.create_flow_log ? true : var.flow_log_retention_in_days == null
+      error_message = "Con create_flow_log = false no se debe definir flow_log_retention_in_days: sería ignorado."
+    }
+  }
 }
