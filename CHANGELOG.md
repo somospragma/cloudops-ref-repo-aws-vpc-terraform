@@ -5,6 +5,29 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 y este proyecto adhiere a [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-12-04
+
+### 🚀 Añadido
+- **Flow log opcional**: nueva variable `create_flow_log` (`bool`, default `true`, `nullable = false`). Con `false` no se crean el flow log ni
+  sus cuatro recursos asociados (rol IAM, policy, attachment y log group)
+- `flow_log_retention_in_days` ahora tiene default `null`: sigue siendo obligatorio cuando `create_flow_log = true` (precondition) y se rechaza
+  con `create_flow_log = false`. Quien hoy pasa un valor no ve ningún cambio
+
+### 🔧 Cambiado
+- Los recursos del flow log (`aws_iam_role.vpc_flow_logs_role`, `aws_iam_policy.vpc_flow_logs_policy`,
+  `aws_iam_role_policy_attachment.vpc_flow_logs_role_policy_attachment`, `aws_cloudwatch_log_group.vpc_flow_log_group`,
+  `aws_flow_log.vpc_flow_log`) tienen `count`; nuevo `moved.tf` los traslada de `<recurso>` a `<recurso>[0]`
+
+### 🧪 Tests
+- Nuevos `tests/` con `terraform test` y `mock_provider` (sin AWS): compatibilidad, `create_flow_log` y migración de state con fixture
+
+### 🔄 Compatibilidad
+- Con los valores por defecto: mismos recursos, mismos nombres físicos y mismos atributos que en 1.0.4
+- Las direcciones cambian de `<recurso>` a `<recurso>[0]`; los `moved` las trasladan (Terraform también lo hace de forma implícita al agregar `count`).
+  Probado con el provider mockeado; no contra AWS
+- ⚠️ `create_flow_log = false` sobre una VPC que ya tiene el flow log del módulo destruye el flow log, el rol y el log group (y sus logs)
+- Sin cambios de `required_version` ni del provider mínimo
+
 ## [1.0.4] - 2026-05-27
 
 ### 🚀 Añadido

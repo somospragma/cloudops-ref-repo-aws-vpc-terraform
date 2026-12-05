@@ -26,7 +26,7 @@ Este módulo de Terraform para una VPC de AWS realizará las siguientes acciones
 - Crear un NAT Gateway si se especifica.
 - Configurar rutas personalizadas según sea necesario.
 - Configurar el grupo de seguridad predeterminado de la VPC.
-- Implementar VPC Flow Logs para monitoreo y auditoría del tráfico de red (característica obligatoria).
+- Implementar VPC Flow Logs para monitoreo y auditoría del tráfico de red (habilitado por defecto; ver "VPC Flow Logs opcional").
 
 Consulta CHANGELOG.md para la lista de cambios de cada versión. *Recomendamos encarecidamente que en tu código fijes la versión exacta que estás utilizando para que tu infraestructura permanezca estable y actualices las versiones de manera sistemática para evitar sorpresas.*
 
@@ -362,6 +362,24 @@ module "vpc" {
 | [aws_cloudwatch_log_group.vpc_flow_log_group](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudwatch_log_group) | resource |
 | [aws_flow_log.vpc_flow_log](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/flow_log) | resource |
 
+## VPC Flow Logs opcional
+
+Por defecto el módulo crea el flow log completo (rol IAM, policy, attachment, log group y `aws_flow_log`), igual que en versiones anteriores,
+y `flow_log_retention_in_days` sigue siendo obligatorio. Para quien gestiona el flow log fuera del módulo:
+
+```hcl
+create_flow_log = false   # no se define flow_log_retention_in_days
+```
+
+> **Advertencia: sobre una VPC existente.** Poner `create_flow_log = false` en una VPC cuyo flow log ya fue creado por este módulo
+> **DESTRUYE** el flow log, el rol IAM, la policy, el attachment y el log group, y con el log group **se pierden los logs históricos**.
+> Revisar el plan antes de aplicar. Para conservar el log group, sacarlo del state antes del `apply` (`terraform state rm`) o gestionarlo
+> en el código del consumidor.
+
+Con `create_flow_log = false` la VPC queda sin flow log si el consumidor no lo crea por su cuenta. `create_flow_log = true` (default) y
+`create_flow_log = null` se comportan igual. Los recursos del flow log ahora tienen `count`; `moved.tf` declara el traslado de cada dirección
+a `<recurso>[0]`.
+
 ## Variables
 
 | Name | Description | Type | Default | Required |
@@ -381,7 +399,8 @@ module "vpc" {
 | <a name="input_nat_regional_mode"></a> [nat\_regional\_mode](#input\_nat\_regional\_mode) | Modo de gestión de IPs para NAT Gateway Regional: 'auto' (AWS gestiona automáticamente) o 'manual' (especificar EIPs por AZ) | `string` | `"auto"` | no |
 | <a name="input_nat_regional_az_config"></a> [nat\_regional\_az\_config](#input\_nat\_regional\_az\_config) | Configuración para NAT Gateway Regional en modo manual. Lista de objetos con availability_zone y allocation_ids | `list(object)` | `[]` | no |
 | <a name="input_nat_regional_custom_routes"></a> [nat\_regional\_custom\_routes](#input\_nat\_regional\_custom\_routes) | Rutas custom para la route table del NAT Gateway Regional (edge association). Útil para rutas de retorno a spokes vía Transit Gateway | `list(object)` | `[]` | no |
-| <a name="input_flow_log_retention_in_days"></a> [flow\_log\_retention\_in\_days](#input\_flow\_log\_retention\_in\_days) | Número de días para retener los logs de VPC Flow en CloudWatch | `number` | `30` | yes |
+| <a name="input_flow_log_retention_in_days"></a> [flow\_log\_retention\_in\_days](#input\_flow\_log\_retention\_in\_days) | Número de días para retener los logs de VPC Flow en CloudWatch | `number` | `null` | sí, cuando `create_flow_log = true` |
+| <a name="input_create_flow_log"></a> [create\_flow\_log](#input\_create\_flow\_log) | Crear el flow log de la VPC y sus recursos (rol IAM, policy, attachment y log group). `false` si se gestiona fuera del módulo | `bool` | `true` | no |
 | <a name="input_additional_tags"></a> [additional\_tags](#input\_additional\_tags) | Tags adicionales para aplicar a todos los recursos creados por este módulo | `map(string)` | `{}` | no |
 
 ## Outputs
