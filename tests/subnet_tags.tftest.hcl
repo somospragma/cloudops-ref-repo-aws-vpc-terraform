@@ -1,5 +1,5 @@
-# Tags por entrada de subnet_config: se aplican solo a las subnets de ese grupo, se mezclan sobre `Name` y
-# `additional_tags` y, ante una colisión de clave, gana el tag del grupo.
+# Tags por entrada de subnet_config: se aplican solo a las subnets de ese grupo, se mezclan sobre
+# `additional_tags` y, ante una colisión de clave, gana el tag del grupo. `Name` se rechaza.
 # Requiere Terraform >= 1.7 (mock_provider).
 
 mock_provider "aws" {
@@ -97,7 +97,7 @@ run "tags_por_grupo" {
   }
 }
 
-run "tags_del_grupo_pisan_name_si_se_indica" {
+run "rechaza_name_en_tags_del_grupo" {
   command = plan
 
   providers = {
@@ -115,8 +115,26 @@ run "tags_del_grupo_pisan_name_si_se_indica" {
     }
   }
 
-  assert {
-    condition     = aws_subnet.subnet["private-0"].tags["Name"] == "custom-name"
-    error_message = "Un tag Name declarado en el grupo no debe descartarse en silencio."
+  expect_failures = [var.subnet_config]
+}
+
+run "rechaza_name_en_minuscula_en_tags_del_grupo" {
+  command = plan
+
+  providers = {
+    aws.project = aws.project
   }
+
+  variables {
+    subnet_config = {
+      private = {
+        public        = false
+        custom_routes = []
+        tags          = { name = "custom-name" }
+        subnets       = [{ cidr_block = "10.0.1.0/24", availability_zone = "us-east-1a" }]
+      }
+    }
+  }
+
+  expect_failures = [var.subnet_config]
 }
