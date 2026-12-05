@@ -5,6 +5,21 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 y este proyecto adhiere a [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-12-04
+
+### 🚀 Añadido
+- **Tags por grupo de subnets**: `subnet_config[*].tags` (`optional(map(string), {})`) se aplica solo a las subnets del grupo
+  - Se mezcla sobre `Name` y `additional_tags`; ante una colisión de clave gana el tag del grupo
+  - Con el default `{}` los tags de las subnets son exactamente los de antes
+
+### 🧪 Tests
+- Nuevos `tests/` con `terraform test` y `mock_provider` (sin AWS): compatibilidad y tags por grupo
+
+### 🔄 Compatibilidad
+- Sin cambios en recursos, direcciones, claves de `for_each`, nombres físicos ni outputs
+- Un consumidor que no usa `tags` obtiene el mismo plan
+- Sin cambios de `required_version` ni del provider mínimo
+
 ## [1.0.4] - 2026-05-27
 
 ### 🚀 Añadido

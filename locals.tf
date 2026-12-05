@@ -29,6 +29,7 @@ locals {
           subnet_index      = index(network.subnets, subnet)
           cidr_block        = subnet.cidr_block
           availability_zone = subnet.availability_zone
+          tags              = network.tags
         }
       ]
     ]) : item.key => {
@@ -37,6 +38,7 @@ locals {
       subnet_index      = item.subnet_index
       cidr_block        = item.cidr_block
       availability_zone = item.availability_zone
+      tags              = item.tags
     }
   }
 }

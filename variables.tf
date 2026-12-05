@@ -143,6 +143,7 @@ variable "subnet_config" {
     }))
     public      = bool
     include_nat = optional(bool, false)
+    tags        = optional(map(string), {})
     subnets = list(object({
       cidr_block        = string
       availability_zone = string
@@ -163,6 +164,7 @@ variable "subnet_config" {
       - vpc_peering_connection_id: (string, optional) Identifier of a VPC peering connection.
     - public: (bool) If true, set 0.0.0.0/0 to igw.
     - include_nat: (bool, optional) If true, set 0.0.0.0/0 to nat.
+    - tags: (map(string), optional) Tags applied only to the subnets of this group. Merged over the Name tag and var.additional_tags (these tags win on a key collision). Default: {}.
     - subnets: (list) A list of objects, each representing a subnet with the following properties:
       - cidr_block: (string) The IPv4 CIDR block for the subnet.
       - availability_zone: (string) AZ for the subnet.
