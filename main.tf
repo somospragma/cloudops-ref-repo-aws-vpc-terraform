@@ -28,7 +28,8 @@ resource "aws_subnet" "subnet" {
   cidr_block        = each.value.cidr_block
   tags = merge(
     { Name = each.value.name },
-    var.additional_tags
+    var.additional_tags,
+    each.value.tags
   )
 }
 
