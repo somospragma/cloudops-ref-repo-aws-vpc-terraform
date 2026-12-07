@@ -5,6 +5,11 @@ Todos los cambios notables en este proyecto serán documentados en este archivo.
 El formato está basado en [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 y este proyecto adhiere a [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### 🔒 Seguridad
+- **Flow Logs con mínimo privilegio**: la política del rol de flow logs acota `logs:CreateLogGroup`, `logs:CreateLogStream` y `logs:PutLogEvents` al log group que crea el módulo y sus streams, en lugar de `Resource "*"` (PC-IAC-020). La política se arma con `aws_iam_policy_document`, así que sus acciones y recursos literales se ven en el plan
+
 ## [1.0.4] - 2026-05-27
 
 ### 🚀 Añadido

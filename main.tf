@@ -236,24 +236,28 @@ resource "aws_iam_role" "vpc_flow_logs_role" {
   )
 }
 
+# Only the log group this module creates and its streams (PC-IAC-020).
+data "aws_iam_policy_document" "vpc_flow_logs_policy" {
+  provider = aws.project
+
+  statement {
+    effect = "Allow"
+    actions = [
+      "logs:CreateLogGroup",
+      "logs:CreateLogStream",
+      "logs:PutLogEvents"
+    ]
+    resources = [
+      aws_cloudwatch_log_group.vpc_flow_log_group.arn,
+      "${aws_cloudwatch_log_group.vpc_flow_log_group.arn}:log-stream:*"
+    ]
+  }
+}
+
 resource "aws_iam_policy" "vpc_flow_logs_policy" {
   provider = aws.project
   name     = local.vpc_flow_logs_policy_name
-
-  policy = jsonencode({
-    Version = "2012-10-17",
-    Statement = [
-      {
-        Effect = "Allow",
-        Action = [
-          "logs:CreateLogGroup",
-          "logs:CreateLogStream",
-          "logs:PutLogEvents"
-        ],
-        Resource = "*"
-      }
-    ]
-  })
+  policy   = data.aws_iam_policy_document.vpc_flow_logs_policy.json
 }
 
 resource "aws_iam_role_policy_attachment" "vpc_flow_logs_role_policy_attachment" {
